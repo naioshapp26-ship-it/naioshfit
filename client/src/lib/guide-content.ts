@@ -1353,7 +1353,10 @@ export const guideContent: Record<PagePath, { en: PageGuide; ar: PageGuide }> = 
 // Helper function to get guide content for current page
 export function getGuideForPage(pathname: string, language: 'en' | 'ar'): PageGuide | null {
   // Normalize the path to match our keys
-  const normalizedPath = pathname === '/' ? '/' : pathname.split('?')[0];
+  let normalizedPath = pathname === '/' ? '/' : pathname.split('?')[0];
+  if (normalizedPath === '/home') {
+    normalizedPath = '/';
+  }
   
   // Try exact match first
   if (guideContent[normalizedPath as PagePath]) {
@@ -1368,4 +1371,46 @@ export function getGuideForPage(pathname: string, language: 'en' | 'ar'): PageGu
   
   // Default fallback - return dashboard guide
   return guideContent['/dashboard'][language];
+}
+
+const NARRATION_LABELS = {
+  en: {
+    whatPage: 'What is this page?',
+    importantButtons: 'Important buttons',
+    mainFields: 'Main fields',
+    tips: 'Notes and tips',
+  },
+  ar: {
+    whatPage: 'ما هذه الصفحة؟',
+    importantButtons: 'الأزرار الهامة',
+    mainFields: 'الحقول الرئيسية',
+    tips: 'نصائح وملاحظات',
+  },
+} as const;
+
+/** Plain-text script for Web Speech API / audio guide. */
+export function buildGuideNarrationText(guide: PageGuide, language: 'en' | 'ar'): string {
+  const labels = NARRATION_LABELS[language];
+  const segments: string[] = [guide.pageTitle, `${labels.whatPage}. ${guide.pageExplanation}`];
+
+  if (guide.importantButtons?.length) {
+    segments.push(labels.importantButtons);
+    for (const item of guide.importantButtons) {
+      segments.push(`${item.title}. ${item.content}`);
+    }
+  }
+
+  if (guide.mainFields?.length) {
+    segments.push(labels.mainFields);
+    for (const item of guide.mainFields) {
+      segments.push(`${item.title}. ${item.content}`);
+    }
+  }
+
+  if (guide.notesAndTips?.length) {
+    segments.push(labels.tips);
+    segments.push(guide.notesAndTips.join('. '));
+  }
+
+  return segments.filter(Boolean).join('. ');
 }

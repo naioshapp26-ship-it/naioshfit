@@ -6,6 +6,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/hooks/use-auth";
 import { DEFAULT_LOGO_ASSET, resolveBrandAsset, useBranding } from "@/context/BrandingContext";
 import LanguageToggle from "@/components/i18n/LanguageToggle";
+import GuideButton from "@/components/ui/guide-button";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +87,8 @@ export default function PublicTopNav({ includeSpacer = true, hasAnnouncementBar 
               size="icon"
               className="h-9 w-9 rounded-full border border-white/25 bg-black/35 text-white hover:bg-black/50 hover:text-white"
             />
+
+            <GuideButton appearance="onDark" size="sm" variant="ghost" />
 
             <Button
               type="button"
