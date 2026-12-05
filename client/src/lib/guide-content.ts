@@ -1,3 +1,5 @@
+import type { AudioGuideLanguage } from '@/lib/audio-guide/types';
+
 // Guide content for each page in the application
 // This provides contextual help for users
 
@@ -1386,10 +1388,37 @@ const NARRATION_LABELS = {
     mainFields: 'الحقول الرئيسية',
     tips: 'نصائح وملاحظات',
   },
+  ur: {
+    whatPage: 'یہ صفحہ کیا ہے؟',
+    importantButtons: 'اہم بٹن',
+    mainFields: 'اہم فیلڈز',
+    tips: 'نوٹس اور تجاویز',
+  },
 } as const;
 
+const UR_PAGE_NARRATION: Record<string, string> = {
+  '/':
+    'نینوش فٹ میں خوش آمدید۔ یہ آپ کی فٹنس کامیابی کا آغاز ہے۔ اکاؤنٹ بنائیں یا سائن اِن کریں، کورسز اور اسٹور دریافت کریں، اور ڈیش بورڈ سے غذائیت اور ورزش ٹریک کریں۔ یہ آڈیو گائیڈ میں عربی فصحیٰ، علاقائی لہجے، انگریزی، یا اردو منتخب کریں اور رفتار، چلانا، وقفہ، اور رکنا کنٹرول کریں۔',
+  '/home':
+    'نینوش فٹ میں خوش آمدید۔ یہ آپ کی فٹنس کامیابی کا آغاز ہے۔ اکاؤنٹ بنائیں یا سائن اِن کریں، کورسز اور اسٹور دریافت کریں، اور ڈیش بورڈ سے غذائیت اور ورزش ٹریک کریں۔',
+};
+
+function normalizeGuidePath(pathname: string): string {
+  const base = pathname.split('?')[0] || '/';
+  if (base === '/home') return '/';
+  return base;
+}
+
 /** Plain-text script for Web Speech API / audio guide. */
-export function buildGuideNarrationText(guide: PageGuide, language: 'en' | 'ar'): string {
+export function buildGuideNarrationText(guide: PageGuide, language: AudioGuideLanguage, pathname = '/'): string {
+  const path = normalizeGuidePath(pathname);
+  if (language === 'ur' && UR_PAGE_NARRATION[path]) {
+    return UR_PAGE_NARRATION[path];
+  }
+  if (language === 'ur') {
+    return buildGuideNarrationText(guide, 'ar', pathname);
+  }
+
   const labels = NARRATION_LABELS[language];
   const segments: string[] = [guide.pageTitle, `${labels.whatPage}. ${guide.pageExplanation}`];
 

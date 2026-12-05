@@ -33,6 +33,7 @@ import { queryClient } from "./lib/queryClient";
 import { BrandingProvider } from "./context/BrandingContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { LanguageProvider } from "./context/LanguageContext";
+import { GuideAudioProvider, GuidePanel } from "./components/ui/guide-panel";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "@/hooks/use-auth";
 import { Switch, Route, useLocation } from "wouter";
@@ -141,15 +142,18 @@ const App = () => {
         <BrandingProvider>
           <ThemeProvider>
             <LanguageProvider>
-              <AuthProvider>
-                <TooltipProvider>
-                  <Toaster />
-                  <GuestUpgradeModal />
-                  <PWAInstallPrompt />
-                  <SeoManager />
-                  <AppRoutes />
-                </TooltipProvider>
-              </AuthProvider>
+              <GuideAudioProvider>
+                <AuthProvider>
+                  <TooltipProvider>
+                    <Toaster />
+                    <GuestUpgradeModal />
+                    <PWAInstallPrompt />
+                    <SeoManager />
+                    <GuidePanel />
+                    <AppRoutes />
+                  </TooltipProvider>
+                </AuthProvider>
+              </GuideAudioProvider>
             </LanguageProvider>
           </ThemeProvider>
         </BrandingProvider>

@@ -88,6 +88,7 @@ export default function PublicTopNav({ includeSpacer = true, hasAnnouncementBar 
               className="h-9 w-9 rounded-full border border-white/25 bg-black/35 text-white hover:bg-black/50 hover:text-white"
             />
 
+            <GuideButton appearance="onDark" size="sm" variant="ghost" mode="audioIcon" />
             <GuideButton appearance="onDark" size="sm" variant="ghost" />
 
             <Button

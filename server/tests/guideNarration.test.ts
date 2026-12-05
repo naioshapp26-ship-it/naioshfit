@@ -20,4 +20,9 @@ describe('buildGuideNarrationText', () => {
     const text = buildGuideNarrationText(sampleGuide, 'en');
     expect(text).toContain('Important buttons');
   });
+
+  it('includes Urdu home script when path is home', () => {
+    const text = buildGuideNarrationText(sampleGuide, 'ur', '/home');
+    expect(text).toContain('نینوش');
+  });
 });

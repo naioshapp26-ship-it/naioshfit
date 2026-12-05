@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GuestRoleSelectionModal } from "@/components/guest/GuestRoleSelectionModal";
 import { MediaCarousel, type CarouselMediaItem } from "@/components/media/MediaCarousel";
 import { DEFAULT_LOGO_ASSET, resolveBrandAsset, useBranding } from "@/context/BrandingContext";
+import { HeroAudioGuidePromo } from "@/components/home/HeroAudioGuidePromo";
 
 interface PublicBundlePrice {
   id: string;
@@ -548,6 +549,7 @@ export default function Home() {
               </motion.p>
 
               <motion.div className="flex flex-col gap-4" variants={itemVariants}>
+                <HeroAudioGuidePromo />
                 <div className={isRTL ? "flex flex-col sm:flex-row-reverse sm:flex-wrap gap-4 sm:justify-end" : "flex flex-col sm:flex-row sm:flex-wrap gap-4"}>
                   {isAuthenticated ? (
                     <Link href="/courses">
