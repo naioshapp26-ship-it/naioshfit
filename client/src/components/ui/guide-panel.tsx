@@ -42,7 +42,9 @@ import { resolveSpeechLang } from '@/lib/audio-guide/dialects';
 
 type GuideAudioContextValue = {
   isOpen: boolean;
-  openGuide: () => void;
+  /** listen: يبدأ الاستماع فور الفتح */
+  openGuide: (listen?: boolean) => void;
+  listenOnOpen: boolean;
   closeGuide: () => void;
   prefs: AudioGuidePreferences;
   setPrefs: (next: AudioGuidePreferences) => void;
@@ -52,6 +54,7 @@ const GuideAudioContext = createContext<GuideAudioContextValue | null>(null);
 
 export function GuideAudioProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [listenOnOpen, setListenOnOpen] = useState(false);
   const [prefs, setPrefsState] = useState<AudioGuidePreferences>(() => loadAudioGuidePreferences());
 
   useEffect(() => {
@@ -66,12 +69,16 @@ export function GuideAudioProvider({ children }: { children: React.ReactNode }) 
   const value = useMemo<GuideAudioContextValue>(
     () => ({
       isOpen,
-      openGuide: () => setIsOpen(true),
+      listenOnOpen,
+      openGuide: (listen = false) => {
+        setListenOnOpen(listen);
+        setIsOpen(true);
+      },
       closeGuide: () => setIsOpen(false),
       prefs,
       setPrefs,
     }),
-    [isOpen, prefs, setPrefs],
+    [isOpen, listenOnOpen, prefs, setPrefs],
   );
 
   return <GuideAudioContext.Provider value={value}>{children}</GuideAudioContext.Provider>;
@@ -88,7 +95,7 @@ export function useGuideAudio(): GuideAudioContextValue {
 export function GuidePanel() {
   const [location] = useLocation();
   const { language } = useLanguage();
-  const { isOpen, closeGuide, prefs, setPrefs } = useGuideAudio();
+  const { isOpen, listenOnOpen, closeGuide, prefs, setPrefs } = useGuideAudio();
   const { toast } = useToast();
   const [narrationStatus, setNarrationStatus] = useState<GuideNarrationStatus>('idle');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -185,6 +192,12 @@ export function GuidePanel() {
       },
     });
   };
+
+  // استماع بضغطة واحدة عند الفتح من زر الدليل الصوتي
+  useEffect(() => {
+    if (isOpen && listenOnOpen) void startPlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, listenOnOpen]);
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => (open ? undefined : closeGuide())}>

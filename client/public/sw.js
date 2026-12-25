@@ -70,6 +70,11 @@ self.addEventListener('fetch', (event) => {
     return; // default fetch behavior
   }
 
+  // تسجيلات صوت نايوش: من الشبكة دائماً حتى تظهر التسجيلات الجديدة
+  if (url.pathname.startsWith('/naiosh-voice/')) {
+    return;
+  }
+
   // SaaS signup API — never intercept (POST/GET must hit server directly)
   if (url.pathname.startsWith('/saas/')) {
     return;

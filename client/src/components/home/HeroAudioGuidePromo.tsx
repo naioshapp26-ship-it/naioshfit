@@ -17,7 +17,7 @@ export function HeroAudioGuidePromo() {
   return (
     <button
       type="button"
-      onClick={() => openGuide()}
+      onClick={() => openGuide(true)}
       className={cn(
         'w-full rounded-2xl border-2 border-amber-400/80 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600',
         'p-4 text-left shadow-lg shadow-amber-900/30 animate-pulse hover:animate-none hover:brightness-105',

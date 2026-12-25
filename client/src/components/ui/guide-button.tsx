@@ -35,7 +35,7 @@ export const GuideButton: React.FC<GuideButtonProps> = ({
     return (
       <Button
         type="button"
-        onClick={() => openGuide()}
+        onClick={() => openGuide(true)}
         variant={appearance === 'onDark' ? 'ghost' : variant}
         size="icon"
         className={cn(onDarkButtonClass, 'text-amber-300 border-amber-400/50', className)}
