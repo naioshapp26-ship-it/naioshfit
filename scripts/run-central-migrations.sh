@@ -1,12 +1,12 @@
 #!/bin/bash
 
-DB_HOST="shuttle.proxy.rlwy.net"
-DB_PORT="41026"
-DB_USER="postgres"
-DB_PASSWORD="wWLSoGvNpROTODgkatyFXfRVsNtavVAe"
-DB_NAME="railway"
+DB_HOST="${PGHOST:?Set PGHOST}"
+DB_PORT="${PGPORT:-5432}"
+DB_USER="${PGUSER:-postgres}"
+DB_NAME="${PGDATABASE:-railway}"
+: "${PGPASSWORD:?Set PGPASSWORD}"
 
-export PGPASSWORD="$DB_PASSWORD"
+export PGPASSWORD
 
 cd /workspaces/naioshfit/saas/migrations/central
 

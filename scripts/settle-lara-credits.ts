@@ -25,8 +25,11 @@ const TRANSACTIONS = [
 ];
 
 async function main() {
-  const connectionString = process.env.CENTRAL_DATABASE_URL || 
-    'postgresql://postgres:wWLSoGvNpROTODgkatyFXfRVsNtavVAe@shuttle.proxy.rlwy.net:41026/railway';
+  const connectionString = process.env.CENTRAL_DATABASE_URL;
+  if (!connectionString) {
+    console.error('Set CENTRAL_DATABASE_URL before running this script.');
+    process.exit(1);
+  }
   
   // Connect to tenant database
   const tenantConnString = connectionString.replace('/railway', `/${TENANT_DB}`) + '?sslmode=require';

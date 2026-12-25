@@ -7,3 +7,12 @@ tmp/
 .env.*
 naioshfit-main/
 .github.zip
+
+# Secrets, database dumps and terminal output: never commit
+*.sql.gz
+*.dump
+/*.sql
+/*.log
+cookies*.txt
+*_env.txt
+.vscode/settings.json

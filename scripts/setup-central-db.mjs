@@ -2,12 +2,14 @@ import pg from 'pg';
 
 const { Pool } = pg;
 
+const connectionString = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error('Set DATABASE_URL (or CENTRAL_DATABASE_URL) before running this script.');
+  process.exit(1);
+}
+
 const pool = new Pool({
-  host: 'shuttle.proxy.rlwy.net',
-  port: 41026,
-  user: 'postgres',
-  password: 'wWLSoGvNpROTODgkatyFXfRVsNtavVAe',
-  database: 'railway',
+  connectionString,
   ssl: { rejectUnauthorized: false }
 });
 

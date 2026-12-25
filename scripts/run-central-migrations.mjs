@@ -8,8 +8,14 @@ const { Pool } = pg;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const connectionString = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error('Set DATABASE_URL (or CENTRAL_DATABASE_URL) before running this script.');
+  process.exit(1);
+}
+
 const pool = new Pool({
-  connectionString: 'postgresql://postgres:wWLSoGvNpROTODgkatyFXfRVsNtavVAe@shuttle.proxy.rlwy.net:41026/railway?sslmode=require',
+  connectionString,
   ssl: { rejectUnauthorized: false }
 });
 

@@ -5,7 +5,11 @@
 
 import { Pool } from 'pg';
 
-const CENTRAL_DB_URL = 'postgresql://postgres:RJYtiOLwqtxtNfjnQwCKEoIuktKGypaU@trolley.proxy.rlwy.net:51243/railway';
+const CENTRAL_DB_URL = process.env.CENTRAL_DATABASE_URL || process.env.DATABASE_URL;
+if (!CENTRAL_DB_URL) {
+  console.error('Set DATABASE_URL (or CENTRAL_DATABASE_URL) before running this script.');
+  process.exit(1);
+}
 
 async function fixCentralDatabase() {
   const pool = new Pool({ connectionString: CENTRAL_DB_URL });

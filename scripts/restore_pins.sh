@@ -2,11 +2,11 @@
 
 # Script to restore PIN numbers for users who have lost them
 
-DB_HOST="trolley.proxy.rlwy.net"
-DB_PORT="51243"
-DB_USER="postgres"
-DB_NAME="railway"
-PGPASSWORD="RJYtiOLwqtxtNfjnQwCKEoIuktKGypaU"
+DB_HOST="${PGHOST:?Set PGHOST}"
+DB_PORT="${PGPORT:-5432}"
+DB_USER="${PGUSER:-postgres}"
+DB_NAME="${PGDATABASE:-railway}"
+: "${PGPASSWORD:?Set PGPASSWORD}"
 
 export PGPASSWORD
 

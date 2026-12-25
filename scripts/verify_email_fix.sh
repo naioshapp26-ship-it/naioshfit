@@ -1,7 +1,7 @@
 #!/bin/bash
 # Quick verification script to check if email fields are now properly set
 
-DBURL="postgresql://postgres:RJYtiOLwqtxtNfjnQwCKEoIuktKGypaU@trolley.proxy.rlwy.net:51243/railway"
+DBURL="${CENTRAL_DATABASE_URL:-${DATABASE_URL:?Set DATABASE_URL}}"
 
 echo "================================"
 echo "Email/Username Fix Verification"
