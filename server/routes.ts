@@ -31,6 +31,7 @@ import setupSupplementFollowupRoutes from "./supplementFollowupRoutes";
 import setupNotificationRoutes from "./notificationRoutes";
 import setupFilesReportsRoutes from "./filesReportsRoutes";
 import { registerAiAssistantRoutes } from "./aiAssistantRoutes";
+import { HubSsoRefused, clearHubPending, readHubPending, registerHubSso } from "./hubSso";
 import { registerSaasRoutes } from "./saas/routes";
 import { registerSaasAdminRoutes } from "./saas/adminRoutes";
 import { getCentralPool } from "./saas/centralDb";
@@ -317,6 +318,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Set up sessions with production-ready configuration
+  const sessionSecret = process.env.SESSION_SECRET || 'change-me-in-production-very-long-secret';
   app.use(
     session({
       name: 'connect.sid',
@@ -330,7 +332,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       store: new SessionStore({ checkPeriod: 86400000 }),
       resave: false,
       saveUninitialized: false,
-      secret: process.env.SESSION_SECRET || 'change-me-in-production-very-long-secret'
+      secret: sessionSecret
     })
   );
 
@@ -2363,12 +2365,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Unified login: the main platform signs people up and in through NAIOSH Hub.
+  // Customer platforms on their own subdomain keep their own login.
+  const linkHubAccount = (hubSub: string, userId: number) =>
+    db.execute(sql`INSERT INTO hub_account_links (hub_sub, user_id) VALUES (${hubSub}, ${userId})`);
+
+  registerHubSso(app, {
+    system: 'FIT',
+    label: 'نايوش فيت',
+    loginPath: '/auth',
+    signupPath: '/signup',
+    secret: sessionSecret,
+    isTenant: (req) => Boolean((req as any).tenant || (req as any).tenantPool),
+    findLinked: async (hubSub) => {
+      const result: any = await db.execute(sql`SELECT user_id FROM hub_account_links WHERE hub_sub = ${hubSub}`);
+      const userId = result.rows[0]?.user_id;
+      return userId ? (await storage.getUser(userId)) ?? null : null;
+    },
+    findByEmail: async (email) =>
+      (await storage.getUserByEmail(email)) ?? (await storage.getUserByUsername(email)) ?? null,
+    verifyPassword: (req, email, password) =>
+      new Promise((resolve, reject) => {
+        req.body = { email, password };
+        passport.authenticate('local', (err: any, user: any, info: any) => {
+          if (err) return reject(err);
+          resolve(user ? { user } : { error: getLoginErrorMessage(info?.message, 'ar') });
+        })(req);
+      }),
+    link: async (hubSub, user) => {
+      const taken: any = await db.execute(sql`SELECT 1 FROM hub_account_links WHERE user_id = ${user.id}`);
+      if (taken.rows.length) throw new HubSsoRefused('هذا الحساب مربوط بحساب آخر في نايوش هوب');
+      await linkHubAccount(hubSub, user.id);
+    },
+    signIn: async (req, res, user, next) => {
+      if (user.role === 'coach' && !user.isApproved) {
+        throw new HubSsoRefused('حسابك كمدرب قيد المراجعة من الإدارة');
+      }
+      await new Promise<void>((resolve, reject) => req.logIn(user, (err) => (err ? reject(err) : resolve())));
+      await db
+        .insert(userLogins)
+        .values({ userId: user.id, ipAddress: req.ip || 'unknown', userAgent: req.headers['user-agent'] || 'unknown' })
+        .catch((err: unknown) => console.error('Failed to track login:', err));
+      (req.session as any).user = user;
+      await new Promise<void>((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
+      const isAdmin = user.role === 'admin' || user.role === 'super_admin';
+      res.redirect(303, next || (isAdmin ? '/admin' : '/dashboard'));
+    },
+  });
+
   // Auth routes
   app.post("/api/auth/signup", async (req, res) => {
     try {
       // Check if this is a tenant request
       const tenantPool = (req as any).tenantPool;
       const isTenantRequest = Boolean(tenantPool);
+
+      // Main platform: the identity comes from the hub, not from the form.
+      const hubIdentity = isTenantRequest ? null : readHubPending(req, sessionSecret);
+      if (!isTenantRequest) {
+        if (!hubIdentity) {
+          return res.status(403).json({
+            message: 'التسجيل يتم عن طريق حساب نايوش هوب',
+            redirect: '/auth/hub/start?mode=register',
+          });
+        }
+        if (req.body?.role === 'super_admin') {
+          return res.status(403).json({ message: 'لا يمكن إنشاء هذا النوع من الحسابات من صفحة التسجيل' });
+        }
+        req.body = {
+          ...req.body,
+          email: hubIdentity.email,
+          username: undefined,
+          // Never shown to anyone: this account opens through the hub (or a password reset).
+          password: crypto.randomBytes(24).toString('base64url'),
+        };
+      }
       const normalizedIdentity = normalizeIdentityFields(req.body || {});
 
       // Parse coachId from query string (preferred over any body field; body is not allowed to set coachId)
@@ -2555,6 +2626,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('[TENANT SIGNUP] User created with id:', user.id);
       } else {
         user = await storage.createUser(userDataWithApproval);
+        await linkHubAccount(hubIdentity!.sub, user.id);
+        clearHubPending(res);
       }
 
   // If a valid coachId attribution exists, apply it to the new user (non-fatal if fails)

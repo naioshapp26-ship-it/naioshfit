@@ -9,6 +9,7 @@ import { isPlatformAdminRole } from '@shared/roleAccess';
 import { DEFAULT_LOGO_ASSET, resolveBrandAsset, useBranding } from '@/context/BrandingContext';
 import { Button } from '@/components/ui/button';
 import { Link } from 'wouter';
+import { goToHub, useHubSso } from '@/lib/hubSso';
 import {
   Form,
   FormControl,
@@ -52,6 +53,9 @@ const SignIn: React.FC<SignInProps> = ({ onToggleForm, onSuccess }) => {
   const { t } = useLanguage();
   const { settings: branding } = useBranding();
   const logoUrl = resolveBrandAsset(branding.logoUrl, DEFAULT_LOGO_ASSET);
+
+  const hub = useHubSso();
+  const [hubReason] = useState(() => new URLSearchParams(window.location.search).get('reason'));
 
   const signInSchema = createSignInSchema(t);
 
@@ -181,6 +185,21 @@ const SignIn: React.FC<SignInProps> = ({ onToggleForm, onSuccess }) => {
         <CardDescription className="text-center">{t('signInToYourAccount')}</CardDescription>
       </CardHeader>
       <CardContent>
+        {hubReason && (
+          <p role="alert" className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700" dir="rtl">
+            {hubReason}
+          </p>
+        )}
+        {hub?.required && (
+          <div className="mb-6 space-y-3 border-b pb-6" dir="rtl">
+            <Button type="button" className="w-full" onClick={() => goToHub('login')} disabled={isLoading}>
+              الدخول بحساب نايوش هوب
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              حساب واحد لكل أنظمة نايوش. أو ادخل بكلمة مرور نايوش فيت:
+            </p>
+          </div>
+        )}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -238,7 +257,7 @@ const SignIn: React.FC<SignInProps> = ({ onToggleForm, onSuccess }) => {
               )}
             />
             
-            <Button type="submit" className="w-full" disabled={isLoading}>
+            <Button type="submit" variant={hub?.required ? 'outline' : 'default'} className="w-full" disabled={isLoading}>
               {isLoading ? t('signingIn') : t('login')}
             </Button>
           </form>
