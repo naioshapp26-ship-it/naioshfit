@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { normalizeDigitsUniversal } from '@/lib/utils';
+import { goToHub, useHubSso } from '@/lib/hubSso';
 
 // Utility: Split whatsappWithCode into countryCode and whatsappNumber
 const splitWhatsappWithCode = (combined: string): { countryCode: string; whatsappNumber: string } => {
@@ -500,6 +501,25 @@ const SignUp: React.FC<SignUpProps> = ({ onToggleForm, onSuccess }) => {
       setCheckingEmail(false);
     }
   };
+
+  // Main platform: the account itself is created at NAIOSH Hub; this form only completes it.
+  const hub = useHubSso();
+  const hubIdentity = hub?.identity ?? null;
+  useEffect(() => {
+    if (!hub?.required) return;
+    if (!hub.identity) {
+      goToHub('register');
+      return;
+    }
+    const [firstName = '', ...rest] = hub.identity.name.split(/\s+/).filter(Boolean);
+    form.setValue('email', hub.identity.email);
+    form.setValue('firstName', form.getValues('firstName') || firstName);
+    form.setValue('lastName', form.getValues('lastName') || rest.join(' '));
+    form.setValue('whatsappWithCode', form.getValues('whatsappWithCode') || hub.identity.phone.replace(/\D/g, ''));
+    // The server replaces these with its own random password; they only satisfy the form rules.
+    form.setValue('password', 'from-naiosh-hub');
+    form.setValue('passwordConfirm', 'from-naiosh-hub');
+  }, [hub]);
 
   // Debounced Email check
   useEffect(() => {
@@ -1037,7 +1057,17 @@ const SignUp: React.FC<SignUpProps> = ({ onToggleForm, onSuccess }) => {
     });
     observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
     return () => observer.disconnect();
-  }, [currentStep]);
+  }, [currentStep, hub]);
+
+  if (!hub || (hub.required && !hubIdentity)) {
+    return (
+      <Card className="w-full max-w-md">
+        <CardContent className="p-8 text-center" dir="rtl">
+          جارٍ تحويلك إلى نايوش هوب لإنشاء حسابك...
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full max-w-md">
@@ -1076,6 +1106,11 @@ const SignUp: React.FC<SignUpProps> = ({ onToggleForm, onSuccess }) => {
             {/* Step 1: Basic Information */}
             {currentStep === 1 && (
               <>
+                {hubIdentity && (
+                  <p className="rounded-md bg-muted p-3 text-sm" dir="rtl">
+                    حسابك في نايوش هوب جاهز. أكمل بياناتك هنا لمرة واحدة، والدخول بعدها بحساب هوب.
+                  </p>
+                )}
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -1117,6 +1152,7 @@ const SignUp: React.FC<SignUpProps> = ({ onToggleForm, onSuccess }) => {
                           type="email"
                           placeholder="example@email.com"
                           {...field}
+                          readOnly={Boolean(hubIdentity)}
                           disabled={isLoading}
                           className={emailError ? "border-red-500" : ""}
                           dir="ltr"
@@ -1185,75 +1221,79 @@ const SignUp: React.FC<SignUpProps> = ({ onToggleForm, onSuccess }) => {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('password')} *</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input 
-                            type={showPassword ? "text" : "password"}
-                            placeholder="••••••••" 
-                            {...field} 
-                            disabled={isLoading}
-                            className="pl-10"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                            disabled={isLoading}
-                          >
-                            {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1" translate="no">{t('passwordFootnote')}</p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {!hubIdentity && (
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('password')} *</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input 
+                              type={showPassword ? "text" : "password"}
+                              placeholder="••••••••" 
+                              {...field} 
+                              disabled={isLoading}
+                              className="pl-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                              disabled={isLoading}
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground mt-1" translate="no">{t('passwordFootnote')}</p>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
-                <FormField
-                  control={form.control}
-                  name="passwordConfirm"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('confirmPassword')} *</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input 
-                            type={showPasswordConfirm ? "text" : "password"}
-                            placeholder="••••••••" 
-                            {...field} 
-                            disabled={isLoading}
-                            className="pl-10"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                            disabled={isLoading}
-                          >
-                            {showPasswordConfirm ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1" translate="no">{t('passwordFootnote')}</p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {!hubIdentity && (
+                  <FormField
+                    control={form.control}
+                    name="passwordConfirm"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('confirmPassword')} *</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input 
+                              type={showPasswordConfirm ? "text" : "password"}
+                              placeholder="••••••••" 
+                              {...field} 
+                              disabled={isLoading}
+                              className="pl-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
+                              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                              disabled={isLoading}
+                            >
+                              {showPasswordConfirm ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground mt-1" translate="no">{t('passwordFootnote')}</p>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 <FormField
                   control={form.control}
